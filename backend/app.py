@@ -167,12 +167,12 @@ HTML = r"""<!doctype html>
 :root{--bg:#f2f3f7;--card:#fff;--tx:#1c1c1e;--mut:#6f6f76;--line:#e3e3e8;--ac:#e91e63;--blue:#2d9cdb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2b2b2d;--card:#38383a;--tx:#f2f2f2;--mut:#a3a3a8;--line:#4a4a4d;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#2b2b2d;--card:#38383a;--tx:#f2f2f2;--mut:#a3a3a8;--line:#4a4a4d;color-scheme:dark}
-html,body{height:100%;margin:0}
+html,body{width:100%;height:100%;min-height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font-family:Vazirmatn,Tahoma,sans-serif;font-size:15px}
-#app{position:relative;height:100%;display:flex;flex-direction:column;max-width:520px;margin:auto}
+#app{position:relative;width:100%;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:520px;margin:auto;overflow:hidden}
 header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}
 .cr-th header{background:linear-gradient(90deg,#111,#3b2d00);color:#ffd54f;border:0}
-main{flex:1;overflow-y:auto}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 nav{display:flex;background:var(--card);border-top:1px solid var(--line)}
 nav button{flex:1;position:relative;background:none;border:0;color:var(--mut);padding:8px 0 6px;font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
 nav button.on{color:var(--blue)}
@@ -193,9 +193,9 @@ input,textarea{box-sizing:border-box;border:1px solid var(--line);background:var
 .sh-heart{clip-path:url(#heart)}
 .btn{background:var(--ac);color:#fff;border:0;border-radius:99px;padding:11px 20px;font:inherit;font-weight:700;cursor:pointer;margin:6px 2px}
 .b2{background:var(--blue)}.b3{background:var(--mut)}.sm{padding:8px 16px;font-size:13px;display:inline-block}
-.login{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center}
+.login{box-sizing:border-box;width:100%;height:100%;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 24px;text-align:center}
 .login .btn{width:100%;max-width:300px}
-.logo{color:var(--tx)}.logo svg{width:90px;height:90px}
+.logo{color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin-bottom:12px}.logo svg{width:132px;height:132px;display:block}.logo div{font-size:16px;line-height:1.4}
 .cred{font-size:11px;font-weight:700;opacity:.75}
 .warn{background:#ffebee;color:#c62828;border:1px solid #ef9a9a;border-radius:10px;padding:6px 8px;font-size:11px;font-weight:700;line-height:1.7;margin-bottom:8px}
 .pad{padding:12px 14px}
@@ -257,7 +257,7 @@ audio{width:100%;max-width:240px;height:36px}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="heart" clipPathUnits="objectBoundingBox"><path d="M0.5,0.95 C0.1,0.6 0,0.4 0.1,0.2 C0.2,0.02 0.45,0.05 0.5,0.25 C0.55,0.05 0.8,0.02 0.9,0.2 C1,0.4 0.9,0.6 0.5,0.95Z"/></clipPath></svg>
 <div id="app"></div><div id="toast"></div>
 <script>
-const API=''; // آدرس سرور پایتون؛ خالی = حالت نمایشی
+const API=location.origin; // اتصال واقعی رابط کاربری به API همین سرور
 const $=s=>document.querySelector(s);
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -287,7 +287,13 @@ const dflt={logged:false,coins:0,phone:'',code:Math.random().toString(36).slice(
  msgs:{pub:[{s:{name:'سارا',user:'sara_v',shape:'hex',color:'#ef6c00',frame:'f-neon',status:'🥷 نینجا',admin:1,stars:5},t:'به گپ عمومی خوش آمدید 👋',ts:now-3600000},{s:{name:'امیر',user:'amir_k',shape:'circle',color:'',frame:'',status:'',stars:4},t:'سلام بچه‌ها',ts:now-120000}],saved:[],bot:[{s:BOT,t:'سلام! از فروشگاه با سکه آیتم بخر.',ts:now-60000}]}};
 function load(){try{return JSON.parse(localStorage.getItem('msgr2'))}catch(e){return null}}
 function save(){try{localStorage.setItem('msgr2',JSON.stringify(S))}catch(e){toast('حافظه پر است؛ عکس کوچک‌تری انتخاب کنید')}}
-let S=Object.assign({},dflt,load()||{});
+const savedState=load()||{};
+let S=Object.assign({},dflt,savedState);
+S.own=Object.assign({},dflt.own,savedState.own||{});
+S.cf=Object.assign({},dflt.cf,savedState.cf||{});
+S.sel=Object.assign({},dflt.sel,savedState.sel||{});
+S.chats=Array.isArray(savedState.chats)?savedState.chats:dflt.chats;
+S.msgs=Object.assign({},dflt.msgs,savedState.msgs||{});
 if(!S.un)S.un='user_'+S.code;
 if(!API)S.creator=false; // سازنده فقط با تأیید سرور
 if(API&&!S.tok)S.logged=false;
