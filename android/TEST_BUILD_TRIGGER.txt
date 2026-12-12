@@ -1,1 +1,0 @@
-Test build trigger created from ChatGPT on 2026-12-12. This file does not change application source. GitHub Actions should build the existing Android project as a debug/test APK.

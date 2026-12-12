@@ -9,7 +9,8 @@ CONFIG = {   # مقدارهای محرمانه را در پنل هاست (Enviro
     "SOROUSH_BOT_TOKEN": "",
     "SOROUSH_API_BASE": "https://api.splus.ir",
     "SOROUSH_BOT_LINK": "https://splus.ir/Crmappbot",
-    "PAY_LINK": "https://donito.me/crmapp",
+    "BAZAAR_RSA_KEY": "MIHNMA0GCSqGSIb3DQEBAQUAA4G7ADCBtwKBrwC0l4oRF1ylw7U/L9dMlUBGWvlrjHS7Arw0H9POimUUpTr/e2ukH7+sya3/3hJ6Nqtmy35yMaJyFXgfCyQTxovNVos6BcU/lc9Nv8G6g1wGiPgO6BxtBFG0RvBScO5aK3FgAy2dN9aEjZCOwUqtdocurtaBLzdkHEPESjfzDJV7gNe0frrywEmbAgRy4mff58uHlC51h552ELdQog5eoxKUTPsFaopZpFMq2PGVrJUCAwEAAQ==",  # کلید عمومی تستی بازار؛ برای انتشار نهایی عوض شود
+    "BAZAAR_PACKAGE": "com.crm.messenger",
     "CLAN_BOT_TOKEN": "",
     "GAPGPT_API_KEY": "",
     "CREATOR_PHONE": "",
@@ -164,12 +165,13 @@ HTML = r"""<!doctype html>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#e91e63"><link rel="apple-touch-icon" href="/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&family=Lalezar&family=Mirza&family=Rakkas&family=Aref+Ruqaa&family=Reem+Kufi&family=Katibeh&family=Lemonada&family=El+Messiri&family=Changa&family=Harmattan&family=Amiri&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f3f7;--card:#fff;--tx:#1c1c1e;--mut:#6f6f76;--line:#e3e3e8;--ac:#e91e63;--blue:#2d9cdb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#f2f3f7;--card:#fff;--tx:#1c1c1e;--mut:#6f6f76;--line:#e3e3e8;--ac:#e91e63;--blue:#2d9cdb;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2b2b2d;--card:#38383a;--tx:#f2f2f2;--mut:#a3a3a8;--line:#4a4a4d;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#2b2b2d;--card:#38383a;--tx:#f2f2f2;--mut:#a3a3a8;--line:#4a4a4d;color-scheme:dark}
 html,body{width:100%;height:100%;min-height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font-family:Vazirmatn,Tahoma,sans-serif;font-size:15px}
-#app{position:relative;width:100%;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:520px;margin:auto;overflow:hidden}
+#app{position:fixed;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);left:0;right:0;display:flex;flex-direction:column;max-width:520px;margin:0 auto;overflow:hidden}
+html.app #app{top:0;bottom:0}
 header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}
 .cr-th header{background:linear-gradient(90deg,#111,#3b2d00);color:#ffd54f;border:0}
 main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -193,7 +195,8 @@ input,textarea{box-sizing:border-box;border:1px solid var(--line);background:var
 .sh-heart{clip-path:url(#heart)}
 .btn{background:var(--ac);color:#fff;border:0;border-radius:99px;padding:11px 20px;font:inherit;font-weight:700;cursor:pointer;margin:6px 2px}
 .b2{background:var(--blue)}.b3{background:var(--mut)}.sm{padding:8px 16px;font-size:13px;display:inline-block}
-.login{box-sizing:border-box;width:100%;height:100%;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 24px;text-align:center}
+.login{box-sizing:border-box;width:100%;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 24px;text-align:center}
+.login>:first-child{margin-top:auto}.login>:last-child{margin-bottom:auto}
 .login .btn{width:100%;max-width:300px}
 .logo{color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin-bottom:12px}.logo svg{width:132px;height:132px;display:block}.logo div{font-size:16px;line-height:1.4}
 .cred{font-size:11px;font-weight:700;opacity:.75}
@@ -358,7 +361,7 @@ async function loginBot(p){
   startPoll();
  }catch(e){m.textContent='خطا در اتصال به سرور'}
 }
-function done(){save();render()}
+function done(){save();render();bzRestore()}
 function logout(){if(API&&S.tok){fetch(API+'/api/logout',{method:'POST',headers:{'X-Token':S.tok}});S.tok=''}S.logged=false;S.creator=false;V={tab:'chat',chat:null,q:'',edit:0};save();render()}
 // ---------- صفحهٔ اصلی ----------
 function go(t){V.tab=t;render()}
@@ -450,11 +453,11 @@ function pcard(t){
  const own=S.own[t]||S.creator;
  return `<div class="card"><div class="pv">${preview(t)}</div><b>${LBL[t]}</b><div class="mut small">${DESC[t]}</div>
  <div class="mut small">🪙 ${fa(PRICE[t])} سکه · یا ${fa(TOM[t]/1000)} هزار تومان</div>
- ${own?`<button class="btn b2" onclick="go('me')">انتخاب از پروفایل ←</button>`:`<button class="btn" onclick="buy('${t}')">خرید با سکه</button>${API?`<button class="btn b2" onclick="openPayItem('${t}')">پرداخت با لینک دونیت</button>`:''}`}</div>`;
+ ${own?`<button class="btn b2" onclick="go('me')">انتخاب از پروفایل ←</button>`:`<button class="btn" onclick="buy('${t}')">خرید با سکه</button>${API?`<button class="btn b2" onclick="bzBuy('item_${t}')">خرید از بازار</button>`:''}`}</div>`;
 }
 function shopTab(){
  $('#main').innerHTML=`<div class="pad"><div class="grid">${['shape','color','frame','status','custom','admin'].map(pcard).join('')}</div>
- <h3>خرید سکه</h3><div class="grid">${PACKS.map(p=>`<div class="card">${WARN}${p[2]?`<div class="pill" style="color:var(--ac);font-weight:700">${p[2]}</div>`:''}<div class="pv" style="font-size:30px">🪙</div><b>${fa(p[0])} سکه</b><div class="mut small">${fa(p[1]/1000)} هزار تومان</div><button class="btn b2" onclick="packClick(${p[0]})">خرید</button></div>`).join('')}</div></div>`;
+ <h3>خرید سکه</h3><div class="grid">${PACKS.map(p=>`<div class="card">${p[2]?`<div class="pill" style="color:var(--ac);font-weight:700">${p[2]}</div>`:''}<div class="pv" style="font-size:30px">🪙</div><b>${fa(p[0])} سکه</b><div class="mut small">${fa(p[1]/1000)} هزار تومان</div><button class="btn b2" onclick="packClick(${p[0]})">خرید</button></div>`).join('')}</div></div>`;
 }
 function buy(t){if(API)return rBuy(t);
  if(S.creator||S.own[t])return;
@@ -664,8 +667,7 @@ function rViews(){
  if(V.view==='user')return userView();
  if(V.view==='info')return infoView();
  if(V.view==='contacts')return contactsView();
- if(V.view==='pay')return payView();
- if(V.view==='payadm')return payAdmView();
+  if(V.view==='payadm')return payAdmView();
  if(V.view==='bad')return badView();
  return newView();
 }
@@ -767,24 +769,27 @@ function inviteCard(){
 }
 function giftCard(){return `<div class="card"><b>هدیه‌ی سکه (فقط سازنده)</b><div class="fld"><input id="gu2" dir="ltr" placeholder="@username"></div><div class="fld"><input id="ga" inputmode="numeric" placeholder="تعداد سکه"></div><button class="btn sm" onclick="giftCoins()">ارسال</button></div>`}
 async function giftCoins(){const j=await api('/api/coins/grant',{username:$('#gu2').value.trim(),amount:parseInt($('#ga').value,10)});if(j)toast('انجام شد ✅')}
-// ---------- خرید سکه با لینک پرداخت (تأیید دستی توسط سازنده) ----------
-const WARN='<div class="warn">❌ فقط به قیمت محصول دونیت کنید ❌<br>قیمت‌های متفرقه مسدود می‌شوند ❌</div>';
+// ---------- خرید درون‌برنامه‌ای کافه‌بازار ----------
+const BZ=window.Bazaar||null; // فقط داخل برنامهٔ اندروید وجود دارد
+if(BZ)document.documentElement.classList.add('app');
 const stFa={pending:'⏳ در انتظار بررسی',ok:'✅ تأیید شد',rej:'❌ رد شد'};
-function packClick(c){API?openPay(c):toast('خرید سکه فقط در حالت واقعی فعال است')}
-async function openPay(c){const j=await api('/api/pay/info');if(!j)return;R.pay=j;R.pack=c;R.item='';V.view='pay';render()}
-async function openPayItem(t){const j=await api('/api/pay/info');if(!j)return;R.pay=j;R.pack=0;R.item=t;V.view='pay';render()}
-async function payView(){
- const it=R.item||'',p=it?{coins:0,toman:TOM[it],name:LBL[it]}:(R.pay.packs.find(x=>x.coins===R.pack)||R.pay.packs[0]);
- $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>${it?'خرید '+esc(p.name):'خرید سکه'}</b></header>
- <main><div class="pad"><div class="card">${WARN}<b>${it?esc(p.name):fa(p.coins)+' سکه'} · ${fa(p.toman)} تومان</b></div>
- ${R.pay.link?`<div class="card">۱) مبلغ <b>${fa(p.toman)}</b> تومان را از این لینک پرداخت کنید:<br><a class="btn" style="display:inline-block;text-decoration:none" href="${esc(R.pay.link)}" target="_blank" rel="noopener">رفتن به صفحه‌ی پرداخت</a></div>`:'<div class="card mut">لینک پرداخت هنوز تنظیم نشده است.</div>'}
- <div class="card">۲) بعد از پرداخت، مبلغ و کد پیگیری را بنویسید:<div class="fld">مبلغ پرداختی (تومان)<input id="pa2" inputmode="numeric" dir="ltr" placeholder="${p.toman}"></div><div class="fld"><input id="pr" dir="ltr" maxlength="40" placeholder="کد پیگیری"></div>
- <button class="btn" onclick="paySubmit(${p.coins},'${it}')">ثبت درخواست</button><p class="mut small">بعد از بررسی و تأیید مدیر، ${it?'قابلیت برای شما فعال می‌شود':'سکه‌ها به حساب شما اضافه می‌شود'}.</p></div>
- <h3>درخواست‌های من</h3><div id="pm"></div></div></main>`;
- const l=await api('/api/pay/mine'),el=$('#pm');if(!l||!el)return;
- el.innerHTML=l.map(r=>`<div class="card" style="text-align:right"><b>${r.item?esc(LBL[r.item]||r.item):fa(r.coins)+' سکه'}</b> · <span class="mut small" dir="ltr">${esc(r.ref)}</span><br>${stFa[r.status]||esc(r.status)}</div>`).join('')||'<p class="mut c">درخواستی ندارید</p>';
+function packClick(c){bzBuy('coins_'+c)}
+function bzBuy(sku){
+ if(!API||!S.tok)return toast('اول وارد شوید');
+ if(!BZ)return toast('خرید فقط داخل برنامهٔ اندروید (کافه‌بازار) فعال است');
+ toast('در حال اتصال به بازار…');
+ BZ.buy(sku,'u'+S.uid);
 }
-async function paySubmit(c,it){const j=await api('/api/pay/submit',{pack:c,item:it||'',ref:$('#pr').value,amount:$('#pa2').value});if(j){toast('درخواست ثبت شد؛ منتظر تأیید بمانید');payView()}}
+async function bzResult(r){
+ if(!r)return;
+ if(r.type==='cancel')return toast('خرید لغو شد');
+ if(r.type==='error')return toast(r.msg||'خرید انجام نشد');
+ if(r.type!=='purchase')return;
+ const j=await api('/api/bazaar/verify',{originalJson:r.originalJson,signature:r.signature});
+ if(j){applyUser(j);render();toast(j.dup?'این خرید قبلاً ثبت شده بود ✅':'خرید با موفقیت انجام شد ✅');if(BZ)BZ.consume(r.token)}
+}
+window.bzResult=bzResult;
+function bzRestore(){if(BZ&&API&&S.tok&&S.logged)BZ.restore()}
 async function payAdmView(){
  $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>درخواست‌های خرید سکه</b></header><main id="pa"><p class="mut c pad">…</p></main>`;
  const j=await api('/api/pay/list'),el=$('#pa');if(!j||!el)return;
@@ -809,7 +814,7 @@ window.addEventListener('popstate',()=>{
  render();
 });
 render();
-if(API&&S.tok&&S.logged)api('/api/me').then(j=>{if(j){applyUser(j);render()}});
+if(API&&S.tok&&S.logged)api('/api/me').then(j=>{if(j){applyUser(j);render();bzRestore()}});
 </script>
 </body>
 </html>
@@ -817,7 +822,7 @@ if(API&&S.tok&&S.logged)api('/api/me').then(j=>{if(j){applyUser(j);render()}});
 
 
 # ======================= server + database + login bot =======================
-import base64, secrets, sqlite3, urllib.parse
+import base64, hashlib, hmac, secrets, sqlite3, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.getenv("PORT") or os.getenv("SERVER_PORT") or 8000)
@@ -865,6 +870,7 @@ CREATE TABLE IF NOT EXISTS daily(uid INTEGER PRIMARY KEY, day TEXT);
 CREATE TABLE IF NOT EXISTS icodes(code TEXT PRIMARY KEY, uid INTEGER UNIQUE);
 CREATE TABLE IF NOT EXISTS invites(invitee INTEGER PRIMARY KEY, inviter INTEGER, ts REAL, paid INTEGER DEFAULT 0, paid_ts REAL);
 CREATE TABLE IF NOT EXISTS payreq(id INTEGER PRIMARY KEY, uid INTEGER, coins INTEGER, toman INTEGER, paid INTEGER, ref TEXT UNIQUE, status TEXT, ts REAL, decided REAL);
+CREATE TABLE IF NOT EXISTS bazaar(token TEXT PRIMARY KEY, order_id TEXT, uid INTEGER, sku TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS badlist(uid INTEGER PRIMARY KEY, note TEXT DEFAULT '', ban INTEGER DEFAULT 0, ts REAL);
 CREATE TABLE IF NOT EXISTS reads(chat INTEGER, uid INTEGER, last INTEGER, PRIMARY KEY(chat,uid));
 """
@@ -1613,50 +1619,113 @@ def a_bad_del(uid, a):
 PACKS = [(500, 20000), (1000, 30000), (5000, 120000), (10000, 200000), (20000, 340000)]   # (coins, toman)
 
 
-def a_pay_info(uid, a):
-    return 200, {"link": os.getenv("PAY_LINK") or "", "packs": [{"coins": k, "toman": t} for k, t in PACKS], "items": ITEM_TOMAN}
+# ---------------- Cafe Bazaar in-app purchase (replaces manual donation receipts) ----------------
+def _der(b, i):
+    l = b[i + 1]
+    i += 2
+    if l & 0x80:
+        n = l & 0x7F
+        l = int.from_bytes(b[i:i + n], "big")
+        i += n
+    return i, l
 
 
-def a_pay_submit(uid, a):
-    item = str(a.get("item") or "")
-    if item:
-        if item not in ITEM_TOMAN:
-            return 400, {"error": "آیتم نامعتبر است"}
-        if q("SELECT 1 FROM owned WHERE uid=? AND item=?", (uid, item), one=True):
-            return 400, {"error": "قبلاً خریداری شده است"}
-        pack = (0, ITEM_TOMAN[item])
-    else:
-        coins = to_int(a.get("pack"))
-        pack = next(((k, t) for k, t in PACKS if k == coins), None)
-        if not pack:
-            return 400, {"error": "بسته نامعتبر است"}
-    ref = re.sub(r"\s+", "", str(a.get("ref", ""))).translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).upper()
-    if not re.fullmatch(r"[A-Z0-9_\-]{4,40}", ref):
-        return 400, {"error": "کد پیگیری نامعتبر است (۴ تا ۴۰ حرف و عدد)"}
-    paid = to_int(re.sub(r"\D", "", str(a.get("amount", "")).translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")))) or 0
-    if paid != pack[1]:
-        return 400, {"error": "مبلغ باید دقیقاً %d تومان باشد. پرداخت با مبلغ متفرقه پذیرفته نمی‌شود و مسدود می‌شود." % pack[1]}
-    if q("SELECT COUNT(*) n FROM payreq WHERE uid=? AND ts>?", (uid, time.time() - 86400), one=True)["n"] >= 10:
-        return 429, {"error": "تعداد درخواست‌های امروز زیاد است"}
-    if q("SELECT COUNT(*) n FROM payreq WHERE uid=? AND status='pending'", (uid,), one=True)["n"] >= 3:
-        return 400, {"error": "چند درخواست در انتظار بررسی دارید؛ کمی صبر کنید"}
+def rsa_pub(b64):
+    """(n, e) from a base64 X.509 SubjectPublicKeyInfo (the key shown in the Bazaar developer panel)."""
+    b = base64.b64decode(b64)
+    i, _ = _der(b, 0)            # SEQUENCE SubjectPublicKeyInfo
+    i, l = _der(b, i)            # SEQUENCE AlgorithmIdentifier
+    i += l
+    i, _ = _der(b, i)            # BIT STRING
+    i += 1                       # unused-bits byte
+    i, _ = _der(b, i)            # SEQUENCE RSAPublicKey
+    i, l = _der(b, i)
+    n = int.from_bytes(b[i:i + l], "big")
+    i += l
+    i, l = _der(b, i)
+    return n, int.from_bytes(b[i:i + l], "big")
+
+
+_SHA1_PREFIX = bytes.fromhex("3021300906052b0e03021a05000414")
+
+
+def rsa_sha1_verify(key_b64, data, sig_b64):
+    """RSASSA-PKCS1-v1_5 / SHA-1 check (what Bazaar signs with). Standard library only."""
     try:
-        ex("INSERT INTO payreq(uid,coins,toman,paid,ref,status,ts,item) VALUES(?,?,?,?,?,'pending',?,?)", (uid, pack[0], pack[1], paid, ref, time.time(), item))
-    except sqlite3.IntegrityError:
-        return 400, {"error": "این کد پیگیری قبلاً ثبت شده است"}
-    u = get_user(uid)
-    what = ("آیتم: %s" % item) if item else "بسته: %d سکه" % pack[0]
-    for p, oc in list(STATE["owner"].items()):
+        n, e = rsa_pub(key_b64)
+        k = (n.bit_length() + 7) // 8
+        sig = base64.b64decode(sig_b64)
+        if len(sig) != k:
+            return False
+        em = pow(int.from_bytes(sig, "big"), e, n).to_bytes(k, "big")
+        d = hashlib.sha1(data).digest()
+        pad = k - len(_SHA1_PREFIX) - len(d) - 3
+        if pad < 8:
+            return False
+        return hmac.compare_digest(em, b"\x00\x01" + b"\xff" * pad + b"\x00" + _SHA1_PREFIX + d)
+    except Exception:
+        return False
+
+
+def bazaar_sku(sku):
+    """coins_<n> for a coin pack, item_<name> for a one-time feature; None if unknown."""
+    if sku.startswith("coins_") and sku[6:].isdigit() and int(sku[6:]) in dict(PACKS):
+        return "coins", int(sku[6:])
+    if sku.startswith("item_") and sku[5:] in ITEM_TOMAN:
+        return "item", sku[5:]
+    return None
+
+
+def a_bazaar_verify(uid, a):
+    key = os.getenv("BAZAAR_RSA_KEY") or ""
+    if not key:
+        return 503, {"error": "پرداخت بازار روی سرور تنظیم نشده است"}
+    raw, sig = str(a.get("originalJson") or ""), str(a.get("signature") or "")
+    if not raw or not sig or len(raw) > 4000 or len(sig) > 2000:
+        return 400, {"error": "اطلاعات خرید ناقص است"}
+    if not rsa_sha1_verify(key, raw.encode("utf-8"), sig):
+        return 400, {"error": "امضای خرید معتبر نیست"}
+    try:
+        d = json.loads(raw)
+    except ValueError:
+        return 400, {"error": "اطلاعات خرید نامعتبر است"}
+    if not isinstance(d, dict):
+        return 400, {"error": "اطلاعات خرید نامعتبر است"}
+    token, order, sku = str(d.get("purchaseToken") or ""), str(d.get("orderId") or ""), str(d.get("productId") or "")
+    if not token or not order or d.get("purchaseState", 0) != 0 or d.get("packageName") != (os.getenv("BAZAAR_PACKAGE") or "com.crm.messenger"):
+        return 400, {"error": "خرید معتبر نیست"}
+    if str(d.get("developerPayload") or "") != "u%d" % uid:
+        return 403, {"error": "این خرید متعلق به حساب دیگری است"}
+    what = bazaar_sku(sku)
+    if not what:
+        return 400, {"error": "محصول نامعتبر است"}
+    dup = False
+    with DBL:
         try:
-            SENDERS[p](oc, "💳 درخواست خرید\nکاربر: %s (@%s)\n%s (%d تومان)\nکد پیگیری: %s\nاز تب «من» ← درخواست‌های خرید بررسی کنید."
-                       % (u["name"], u["username"], what, pack[1], ref))
+            r = DB.execute("SELECT uid FROM bazaar WHERE token=?", (token,)).fetchone()
+            if r:
+                if r[0] != uid:
+                    return 409, {"error": "این خرید قبلاً برای حساب دیگری ثبت شده است"}
+                dup = True
+            else:
+                now = time.time()
+                DB.execute("INSERT INTO bazaar VALUES(?,?,?,?,?)", (token, order, uid, sku, now))
+                if what[0] == "coins":
+                    DB.execute("UPDATE users SET coins=coins+? WHERE id=?", (what[1], uid))
+                    DB.execute("INSERT INTO coin_log(uid,delta,reason,ts) VALUES(?,?,?,?)", (uid, what[1], "bazaar:" + order, now))
+                else:
+                    DB.execute("INSERT OR IGNORE INTO owned VALUES(?,?)", (uid, what[1]))
+                    if what[1] == "admin":
+                        DB.execute("UPDATE users SET admin=1 WHERE id=?", (uid,))
+                    DB.execute("INSERT INTO coin_log(uid,delta,reason,ts) VALUES(?,?,?,?)", (uid, 0, "bazaaritem:%s:%s" % (what[1], order), now))
+                DB.commit()
         except Exception as e:
-            log("pay notify failed:", e)
-    return 200, {"ok": True}
-
-
-def a_pay_mine(uid, a):
-    return 200, q("SELECT id,coins,toman,ref,status,ts,item FROM payreq WHERE uid=? ORDER BY id DESC LIMIT 20", (uid,))
+            DB.rollback()
+            log("bazaar verify failed:", repr(e))
+            return 500, {"error": "ثبت خرید ناموفق بود؛ دوباره تلاش کنید"}
+    out = mine(get_user(uid))
+    out["dup"] = dup
+    return 200, out
 
 
 def a_pay_list(uid, a):
@@ -1723,7 +1792,7 @@ ROUTES = {("GET", "/api/me"): a_me, ("POST", "/api/profile"): a_profile, ("GET",
           ("POST", "/api/chat/create"): a_create, ("POST", "/api/chat/join"): a_join, ("POST", "/api/chat/leave"): a_leave,
           ("POST", "/api/chat/add"): a_add, ("GET", "/api/messages"): a_messages, ("POST", "/api/send"): a_send,
           ("POST", "/api/logout"): a_logout, ("GET", "/api/bad"): a_bad,
-          ("GET", "/api/pay/info"): a_pay_info, ("POST", "/api/pay/submit"): a_pay_submit, ("GET", "/api/pay/mine"): a_pay_mine,
+          ("POST", "/api/bazaar/verify"): a_bazaar_verify,
           ("GET", "/api/pay/list"): a_pay_list, ("POST", "/api/pay/decide"): a_pay_decide, ("POST", "/api/buy"): a_buy, ("POST", "/api/daily"): a_daily, ("POST", "/api/invite/use"): a_invite_use,
           ("POST", "/api/coins/grant"): a_grant, ("POST", "/api/unlock"): a_unlock, ("POST", "/api/bad/set"): a_bad_set, ("POST", "/api/bad/del"): a_bad_del,
           ("POST", "/api/pin"): a_pin, ("POST", "/api/transfer"): a_transfer, ("GET", "/api/chat/info"): a_info,

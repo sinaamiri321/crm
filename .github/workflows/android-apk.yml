@@ -1,4 +1,4 @@
-name: Build CRM Messenger test APK
+name: Build CRM Messenger APK
 on:
   workflow_dispatch:
   push:
@@ -16,10 +16,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build test APK
-        run: gradle -p android :app:assembleDebug -PAPI_BASE_URL="${{ vars.API_BASE_URL || 'https://crm-chat-4821.enzonic.dev/' }}"
+
+      # نسخهٔ تستی: کلید android/release-key.jks (رمز crmtest123، alias: crm-test) داخل پروژه است و بدون هیچ تنظیمی استفاده می‌شود.
+      # برای انتشار نهایی می‌توانید secret های KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS بگذارید تا جایگزین شود.
+      - name: Use custom signing key (optional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/release-key.jks
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=${KEY_ALIAS:-crm-test}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build signed release APK
+        run: gradle -p android :app:assembleRelease -PAPI_BASE_URL="${{ vars.API_BASE_URL || 'https://crm-chat-4821.enzonic.dev/' }}"
+      - name: Verify signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: CRM-Messenger-test-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: CRM-Messenger-signed-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

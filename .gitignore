@@ -12,3 +12,8 @@ local.properties
 *.apk
 *.aab
 .DS_Store
+*.jks
+*.keystore
+keystore.properties
+# کلید تستی عمداً داخل پروژه است؛ برای انتشار نهایی با کلید خودتان جایگزین و دوباره ignore کنید
+!android/release-key.jks
