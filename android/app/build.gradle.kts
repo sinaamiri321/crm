@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 val configuredUrl = (project.findProperty("API_BASE_URL") as String?)?.takeIf { it.isNotBlank() } ?: "https://example.invalid/"
-val apiBaseUrl = configuredUrl.trimEnd("/") + "/"
+val apiBaseUrl = configuredUrl.trimEnd('/') + "/"
 android {
     namespace = "com.crm.messenger"
     compileSdk = 35
