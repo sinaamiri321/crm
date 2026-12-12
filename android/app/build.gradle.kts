@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val configuredUrl = (project.findProperty("API_BASE_URL") as String?)?.takeIf { it.isNotBlank() } ?: "https://example.invalid/"
+val configuredUrl = (project.findProperty("API_BASE_URL") as String?)?.takeIf { it.isNotBlank() } ?: "https://crm-chat-4821.enzonic.dev/"
 val apiBaseUrl = configuredUrl.trimEnd('/') + "/"
 val releaseStorePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
 val releaseKeyAlias = System.getenv("KEY_ALIAS") ?: "crm-messenger"
