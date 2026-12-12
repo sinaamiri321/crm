@@ -1,0 +1,14 @@
+.env
+config.txt
+*.db
+*.db-shm
+*.db-wal
+state.json
+__pycache__/
+*.py[cod]
+.gradle/
+local.properties
+**/build/
+*.apk
+*.aab
+.DS_Store
