@@ -1,4 +1,4 @@
-name: Build signed CRM Messenger APK
+name: Build CRM Messenger test APK
 on:
   workflow_dispatch:
   push:
@@ -16,26 +16,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Prepare release signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          test -n "$KEYSTORE_BASE64" || (echo "Missing KEYSTORE_BASE64 secret" && exit 1)
-          test -n "$KEYSTORE_PASSWORD" || (echo "Missing KEYSTORE_PASSWORD secret" && exit 1)
-          test -n "$KEY_ALIAS" || (echo "Missing KEY_ALIAS secret" && exit 1)
-          test -n "$KEY_PASSWORD" || (echo "Missing KEY_PASSWORD secret" && exit 1)
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/release-key.jks
-      - name: Build signed release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle -p android :app:assembleRelease -PAPI_BASE_URL="${{ vars.API_BASE_URL }}"
+      - name: Build test APK
+        run: gradle -p android :app:assembleDebug -PAPI_BASE_URL="${{ vars.API_BASE_URL || 'https://crm-chat-4821.enzonic.dev/' }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: CRM-Messenger-Release-Signed
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: CRM-Messenger-test-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
