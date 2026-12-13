@@ -15,6 +15,7 @@ val bazaarRsaKey = setting(
     "BAZAAR_RSA_KEY",
     "MIHNMA0GCSqGSIb3DQEBAQUAA4G7ADCBtwKBrwC0l4oRF1ylw7U/L9dMlUBGWvlrjHS7Arw0H9POimUUpTr/e2ukH7+sya3/3hJ6Nqtmy35yMaJyFXgfCyQTxovNVos6BcU/lc9Nv8G6g1wGiPgO6BxtBFG0RvBScO5aK3FgAy2dN9aEjZCOwUqtdocurtaBLzdkHEPESjfzDJV7gNe0frrywEmbAgRy4mff58uHlC51h552ELdQog5eoxKUTPsFaopZpFMq2PGVrJUCAwEAAQ=="
 )
+val bazaarDynamicKey = setting("BAZAAR_DYNAMIC_KEY", "-NV1ZoUy1rdE9tWR9k33HfjjEezYd64zos5QJm5lg74")
 
 val keystoreFile = rootProject.file(setting("KEYSTORE_FILE", "release-key.jks"))
 val hasKeystore = keystoreFile.exists()
@@ -30,6 +31,7 @@ android {
         versionName = "1.0.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "BAZAAR_RSA_KEY", "\"$bazaarRsaKey\"")
+        buildConfigField("String", "BAZAAR_DYNAMIC_KEY", "\"$bazaarDynamicKey\"")
     }
     signingConfigs {
         if (hasKeystore) {

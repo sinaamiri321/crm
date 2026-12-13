@@ -9,7 +9,8 @@ CONFIG = {   # مقدارهای محرمانه را در پنل هاست (Enviro
     "SOROUSH_BOT_TOKEN": "",
     "SOROUSH_API_BASE": "https://api.splus.ir",
     "SOROUSH_BOT_LINK": "https://splus.ir/Crmappbot",
-    "BAZAAR_RSA_KEY": "MIHNMA0GCSqGSIb3DQEBAQUAA4G7ADCBtwKBrwC0l4oRF1ylw7U/L9dMlUBGWvlrjHS7Arw0H9POimUUpTr/e2ukH7+sya3/3hJ6Nqtmy35yMaJyFXgfCyQTxovNVos6BcU/lc9Nv8G6g1wGiPgO6BxtBFG0RvBScO5aK3FgAy2dN9aEjZCOwUqtdocurtaBLzdkHEPESjfzDJV7gNe0frrywEmbAgRy4mff58uHlC51h552ELdQog5eoxKUTPsFaopZpFMq2PGVrJUCAwEAAQ==",  # کلید عمومی تستی بازار؛ برای انتشار نهایی عوض شود
+    "BAZAAR_RSA_KEY": "MIHNMA0GCSqGSIb3DQEBAQUAA4G7ADCBtwKBrwC0l4oRF1ylw7U/L9dMlUBGWvlrjHS7Arw0H9POimUUpTr/e2ukH7+sya3/3hJ6Nqtmy35yMaJyFXgfCyQTxovNVos6BcU/lc9Nv8G6g1wGiPgO6BxtBFG0RvBScO5aK3FgAy2dN9aEjZCOwUqtdocurtaBLzdkHEPESjfzDJV7gNe0frrywEmbAgRy4mff58uHlC51h552ELdQog5eoxKUTPsFaopZpFMq2PGVrJUCAwEAAQ==",
+    "BAZAAR_DYNAMIC_KEY": "-NV1ZoUy1rdE9tWR9k33HfjjEezYd64zos5QJm5lg74",
     "BAZAAR_PACKAGE": "com.crm.messenger",
     "CLAN_BOT_TOKEN": "",
     "GAPGPT_API_KEY": "",
@@ -508,11 +509,11 @@ function pcard(t){
  const own=S.own[t]||S.creator;
  return `<div class="card"><div class="pv">${preview(t)}</div><b>${LBL[t]}</b><div class="mut small">${DESC[t]}</div>
  <div class="mut small">🪙 ${fa(PRICE[t])} سکه · یا ${tm(TOM[t])}</div>
- ${own?`<button class="btn b2" onclick="go('me')">انتخاب از پروفایل ←</button>`:`<button class="btn" onclick="buy('${t}')">خرید با سکه</button>${API?`<button class="btn b2" onclick="bzBuy('item_${t}')">خرید از بازار</button>`:''}`}</div>`;
+ ${own?`<button class="btn b2" onclick="go('me')">انتخاب از پروفایل ←</button>`:`<button class="btn" onclick="buy('${t}')">خرید با سکه</button><button class="btn b2" onclick="bzBuy('item_${t}')">پرداخت با کافه‌بازار</button>`}</div>`;
 }
 function shopTab(){
  $('#main').innerHTML=`<div class="pad">${S.creator&&API?'<button class="btn b3 sm" style="margin-bottom:8px" onclick="V.view=\'prices\';render()">✏️ ویرایش قیمت‌ها</button>':''}<div class="grid">${['shape','color','frame','status','custom','admin'].map(pcard).join('')}</div>
- <h3>خرید سکه</h3><div class="grid">${PACKS.map(p=>`<div class="card">${p[2]?`<div class="pill" style="color:var(--ac);font-weight:700">${p[2]}</div>`:''}<div class="pv" style="font-size:30px">🪙</div><b>${fa(p[0])} سکه</b><div class="mut small">${tm(p[1])}</div><button class="btn b2" onclick="packClick(${p[0]})">خرید</button></div>`).join('')}</div></div>`;
+ <h3>خرید سکه</h3><div class="grid">${PACKS.map(p=>`<div class="card">${p[2]?`<div class="pill" style="color:var(--ac);font-weight:700">${p[2]}</div>`:''}<div class="pv" style="font-size:30px">🪙</div><b>${fa(p[0])} سکه</b><div class="mut small">${tm(p[1])}</div><button class="btn" onclick="packClick(${p[0]})">پرداخت با کافه‌بازار</button></div>`).join('')}</div></div>`;
 }
 function buy(t){if(API)return rBuy(t);
  if(S.creator||S.own[t])return;
@@ -549,7 +550,7 @@ function meTab(){
  <p class="mut" style="margin:2px 0" dir="ltr">@${esc(s.user)}</p>
  ${s.creator?'<span class="pill">سازنده</span>':s.admin?'<span class="pill">ادمین گپ عمومی</span>':''}
  ${S.bio?`<p>${esc(S.bio)}</p>`:''}${s.status?`<br><span class="pill">${esc(s.status)}</span>`:''}<br>
- <button class="btn b2" onclick="V.edit=1;render()">ویرایش پروفایل</button>${S.creator&&API?'<br><button class="btn b3" onclick="V.view=\'bad\';render()">📋 لیست بدخواهان</button>':''}${S.creator&&API?'<br><button class="btn b3" onclick="V.view=\'payadm\';render()">💳 درخواست‌های خرید سکه</button>':''}
+ <button class="btn b2" onclick="V.edit=1;render()">ویرایش پروفایل</button>${S.creator&&API?'<br><button class="btn b3" onclick="V.view=\'bad\';render()">📋 لیست بدخواهان</button>':''}
  <div class="card" style="margin-top:10px"><b>سکه‌های من: 🪙 ${fa(S.coins)}</b><br><button class="btn" onclick="daily()">دریافت ۵ سکه ورود روزانه</button></div>
  ${inviteCard()}${S.creator&&API?giftCard():''}
  <div class="card"><b>شخصی‌سازی</b>${['shape','color','frame','status','font'].map(chips).join('')}${cfCard()}</div>
@@ -832,8 +833,8 @@ const stFa={pending:'⏳ در انتظار بررسی',ok:'✅ تأیید شد',
 function packClick(c){bzBuy('coins_'+c)}
 function bzBuy(sku){
  if(!API||!S.tok)return toast('اول وارد شوید');
- if(!BZ)return toast('خرید فقط داخل برنامهٔ اندروید (کافه‌بازار) فعال است');
- toast('در حال اتصال به بازار…');
+ if(!BZ)return toast('پرداخت فقط داخل برنامهٔ اندروید و با کافه‌بازار انجام می‌شود');
+ toast('در حال اتصال به کافه‌بازار…');
  BZ.buy(sku,'u'+S.uid);
 }
 async function bzResult(r){

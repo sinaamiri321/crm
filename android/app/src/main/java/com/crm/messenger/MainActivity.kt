@@ -215,7 +215,11 @@ class MainActivity : ComponentActivity() {
     private fun startPurchase(sku: String, payload: String) = withBazaar {
         payment?.purchaseProduct(
             registry = activityResultRegistry,
-            request = PurchaseRequest(productId = sku, payload = payload)
+            request = PurchaseRequest(
+                productId = sku,
+                payload = payload,
+                dynamicPriceToken = BuildConfig.BAZAAR_DYNAMIC_KEY
+            )
         ) {
             purchaseFlowBegan { }
             failedToBeginFlow { emit("error", "msg" to "شروع پرداخت ممکن نشد") }
