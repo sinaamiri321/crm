@@ -281,6 +281,11 @@ const TOM={shape:20000,color:20000,frame:30000,status:20000,custom:50000,admin:3
 const LBL={font:'فونت پیام',shape:'شکل عکس پروفایل',color:'رنگ متن پیام',frame:'قاب پیام',status:'وضعیت من',custom:'قاب اختصاصی',admin:'ادمین گپ عمومی'};
 const DESC={shape:'همهٔ شکل‌ها با یک بار خرید',color:'همهٔ رنگ‌ها با یک بار خرید',frame:'همهٔ قاب‌ها با یک بار خرید',status:'بیش از ۳۰ وضعیت خفن با یک بار خرید',custom:'اسم و تصویر دلخواه (با تأیید ادمین)',admin:'ادمین گپ عمومی + تیک آبی'};
 const PACKS=[[500,20000,''],[1000,30000,''],[5000,120000,'🔥 ویژه مدت محدود'],[10000,200000,'😍 پیشنهاد فوق ویژه'],[20000,340000,'🛡 مناسب خرید ادمین']];
+// قیمت‌ها را سرور می‌دهد (سازنده می‌تواند عوض کند) و همین‌جا روی مقدارهای پیش‌فرض اعمال می‌شود
+function applyPrices(p){if(!p)return;Object.assign(PRICE,p.coin||{});Object.assign(TOM,p.toman||{});PACKS.forEach(k=>{const v=(p.packs||{})[k[0]];if(v)k[1]=v})}
+applyPrices(window.__P);
+const tm=n=>n%1000===0?fa(n/1000)+' هزار تومان':fa(String(n).replace(/\B(?=(\d{3})+(?!\d))/g,','))+' تومان';
+const en=t=>String(t).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const RES=/(ادمین|سازنده|مدیر|پشتیبان|admin|creator|support)/i;
 const now=Date.now();
 const BOT={name:'ربات',user:'help_bot',shape:'circle',color:'',frame:'',status:'🤖 ربات',stars:5};
@@ -323,43 +328,93 @@ function render0(){
  S.theme?r.setAttribute('data-theme',S.theme):r.removeAttribute('data-theme');
  r.style.setProperty('--ac',S.creator?'#d4a017':'#e91e63');
  document.body.classList.toggle('cr-th',!!S.creator);
- if(!S.logged){loginView();if(API&&pend()){const m=$('#lmsg');if(m)m.innerHTML='در حال بررسی ورود… <button class="btn b2 sm" onclick="checkLogin()">ادامه</button>';startPoll();checkLogin()}return}
+ if(!S.logged){if(API&&pend()&&AUTH.m==='home')AUTH.m='wait';loginView();if(AUTH.m==='wait'){startPoll();checkLogin()}return}
  if(V.view)return rViews();
  if(V.edit)return editView();
  if(V.chat)return chatView();
  mainView();
 }
-// ---------- ورود ----------
-function loginView(){
- $('#app').innerHTML=`<div class="login"><div class="logo">${ICON.logo}<div style="font-weight:700;letter-spacing:4px">CRM</div></div><h1 style="margin:6px 0">پیام‌رسان CRM</h1>
- <p class="mut">برای ورود، شمارهٔ خود را با سروش+ تأیید کنید</p>
- <button class="btn" onclick="loginBot('soroush')">ورود با سروش+</button>
- <p class="mut small" id="lmsg">${API?'':'حالت نمایشی: سرور وصل نیست و ورود فقط آزمایشی است'}</p></div>`;
-}
+// ---------- ورود و ثبت‌نام ----------
+let AUTH={m:'home',info:null,busy:false}; // m: home | login | wait | form
 const pend=()=>{try{return localStorage.getItem('pend')}catch(e){return null}};
 const setPend=t=>{try{t?localStorage.setItem('pend',t):localStorage.removeItem('pend')}catch(e){}};
 let pollT=null;
+function amsg(t,ok){const m=$('#lmsg');if(m){m.textContent=t||'';m.style.color=t&&!ok?'#e53935':''}}
+function authGo(m){clearInterval(pollT);if(m==='home'){setPend('');AUTH={m:'home',info:null,busy:false}}else AUTH.m=m;loginView()}
+function loginView(){
+ const m=AUTH.m,W='style="width:100%;max-width:300px"';
+ let body='';
+ if(m==='login')body=`<p class="mut">نام کاربری و رمز عبورت را وارد کن</p>
+  <div class="fld" ${W}>نام کاربری<input id="lu" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter')$('#lp').focus()"></div>
+  <div class="fld" ${W}>رمز عبور<input id="lp" type="password" dir="ltr" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+  <button class="btn" onclick="doLogin()">ورود</button><button class="btn b2" onclick="authGo('home')">بازگشت</button>`;
+ else if(m==='wait')body=`<p class="mut">شمارهٔ خود را در ربات سروش+ تأیید کن</p>
+  ${AUTH.link?`<a class="btn" style="display:inline-block;text-decoration:none" href="${esc(AUTH.link)}" target="_blank" rel="noopener">باز کردن ربات سروش+</a><p class="mut small">اگر ربات کد خواست، این کد را بفرست:</p><b dir="ltr" style="font-size:34px;letter-spacing:6px">${esc(AUTH.code)}</b>`:''}
+  <p class="mut small">بعد از تأیید شماره برگرد؛ مرحلهٔ بعد خودکار باز می‌شود</p><button class="btn b2" onclick="authGo('home')">انصراف</button>`;
+ else if(m==='form'){const i=AUTH.info||{};body=`<p>✅ شمارهٔ <b dir="ltr">${esc(i.phone||'')}</b> تأیید شد</p>
+  <p class="mut">${i.legacy?'برای حسابت رمز عبور تعیین کن (نام کاربری را هم می‌توانی عوض کنی)':'برای تکمیل ثبت‌نام، نام کاربری و رمز عبور انتخاب کن'}</p>
+  <div class="fld" ${W}>نام کاربری<input id="ru" dir="ltr" value="${esc(i.suggest||'')}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter')$('#rp').focus()"></div>
+  <div class="fld" ${W}>رمز عبور<input id="rp" type="password" dir="ltr" autocomplete="new-password" onkeydown="if(event.key==='Enter')$('#rp2').focus()"></div>
+  <div class="fld" ${W}>تکرار رمز عبور<input id="rp2" type="password" dir="ltr" autocomplete="new-password" onkeydown="if(event.key==='Enter')doRegister()"></div>
+  <p class="mut small">نام کاربری: ۴ تا ۳۲ حرف انگلیسی کوچک، عدد یا _ · رمز عبور: حداقل ۸ نویسه</p>
+  <button class="btn" onclick="doRegister()">تکمیل ثبت‌نام</button><button class="btn b2" onclick="authGo('home')">انصراف</button>`}
+ else body=`<p class="mut">وارد حسابت شو یا با سروش+ ثبت‌نام کن</p>
+  <button class="btn" onclick="authGo('login')">ورود</button><button class="btn b2" onclick="loginBot('soroush')">ثبت‌نام با سروش+</button>`;
+ $('#app').innerHTML=`<div class="login"><div class="logo">${ICON.logo}<div style="font-weight:700;letter-spacing:4px">CRM</div></div><h1 style="margin:6px 0">پیام‌رسان CRM</h1>${body}<p class="mut small" id="lmsg">${API?'':'حالت نمایشی: سرور وصل نیست و ورود فقط آزمایشی است'}</p></div>`;
+}
 async function checkLogin(){
- const tk=pend();if(!tk||S.logged)return;
- const m=$('#lmsg');
+ const tk=pend();if(!tk||S.logged||AUTH.m!=='wait')return;
  try{
   const s=await(await fetch(API+'/auth/bot/status/'+tk)).json();
-  if(s.status==='done'){clearInterval(pollT);setPend('');S.tok=s.session;applyUser(s.user);S.logged=true;done()}
-  else if(s.status==='expired'){clearInterval(pollT);setPend('');if(m)m.textContent='لینک منقضی شد، دوباره تلاش کنید'}
- }catch(e){if(m)m.textContent='اتصال به سرور برقرار نیست؛ پای‌دروید باید باز و روشن باشد'}
+  if(s.status==='verified'){clearInterval(pollT);AUTH.info=s;AUTH.m='form';loginView()}
+  else if(s.status==='exists'){clearInterval(pollT);setPend('');AUTH={m:'login',info:null,busy:false};loginView();amsg('این شماره قبلاً ثبت‌نام کرده؛ با نام کاربری و رمز عبور وارد شو')}
+  else if(s.status==='expired'){clearInterval(pollT);setPend('');AUTH={m:'home',info:null,busy:false};loginView();amsg('زمان ثبت‌نام تمام شد؛ دوباره تلاش کن')}
+ }catch(e){amsg('اتصال به سرور برقرار نیست')}
 }
 function startPoll(){clearInterval(pollT);pollT=setInterval(checkLogin,2000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkLogin()});
 window.addEventListener('focus',checkLogin);
 async function loginBot(p){
  if(!API){S.logged=true;return done()}
- const m=$('#lmsg');
  try{
-  const r=await(await fetch(API+'/auth/bot/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:p})})).json();
-  setPend(r.token);
-  m.innerHTML=`<a class="btn" style="display:inline-block;text-decoration:none" href="${esc(r.link)}" target="_blank" rel="noopener">باز کردن ربات سروش+</a><br>اگر ربات کد خواست، این کد را بفرستید:<br><b dir="ltr" style="font-size:34px;letter-spacing:6px">${esc(r.code)}</b><br>بعد از تأیید شماره برگردید؛ ورود خودکار انجام می‌شود.<br><button class="btn b2 sm" onclick="checkLogin()">تأیید کردم؛ ادامه</button>`;
-  startPoll();
- }catch(e){m.textContent='خطا در اتصال به سرور'}
+  const r=await(await fetch(API+'/auth/bot/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:p,mode:'register'})})).json();
+  if(!r.token)return toast(r.error||'خطا');
+  setPend(r.token);AUTH={m:'wait',info:null,busy:false,link:r.link,code:r.code};loginView();startPoll();
+ }catch(e){toast('خطا در اتصال به سرور')}
+}
+async function authPost(path,body){
+ const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ let j={};try{j=await r.json()}catch(e){}
+ return {ok:r.ok,j};
+}
+function authOk(j){clearInterval(pollT);setPend('');AUTH={m:'home',info:null,busy:false};S.tok=j.session;applyUser(j.user);S.logged=true;done()}
+async function doLogin(){
+ if(AUTH.busy)return;
+ const u=$('#lu').value.trim().replace(/^@/,'').toLowerCase(),p=$('#lp').value;
+ if(!u||!p)return amsg('نام کاربری و رمز عبور را وارد کن');
+ AUTH.busy=true;amsg('در حال ورود…',1);
+ try{
+  const {ok,j}=await authPost('/auth/login',{username:u,password:p});
+  if(!ok||!j.session){amsg(j.error||'ورود ناموفق بود');return}
+  authOk(j);
+ }catch(e){amsg('اتصال به سرور برقرار نیست')}
+ finally{AUTH.busy=false}
+}
+async function doRegister(){
+ if(AUTH.busy)return;
+ const u=$('#ru').value.trim().replace(/^@/,'').toLowerCase(),p=$('#rp').value,p2=$('#rp2').value;
+ if(!/^[a-z0-9_]{4,32}$/.test(u))return amsg('نام کاربری باید ۴ تا ۳۲ حرف انگلیسی کوچک، عدد یا _ باشد');
+ if(p.length<8)return amsg('رمز عبور باید حداقل ۸ نویسه باشد');
+ if(p!==p2)return amsg('تکرار رمز عبور یکسان نیست');
+ AUTH.busy=true;amsg('در حال ساخت حساب…',1);
+ try{
+  const {ok,j}=await authPost('/auth/register',{token:pend(),username:u,password:p});
+  if(!ok||!j.session){
+   if(j.expired){setPend('');AUTH={m:'home',info:null,busy:false};loginView()}
+   amsg(j.error||'ثبت‌نام ناموفق بود');return}
+  authOk(j);
+ }catch(e){amsg('اتصال به سرور برقرار نیست')}
+ finally{AUTH.busy=false}
 }
 function done(){save();render();bzRestore()}
 function logout(){if(API&&S.tok){fetch(API+'/api/logout',{method:'POST',headers:{'X-Token':S.tok}});S.tok=''}S.logged=false;S.creator=false;V={tab:'chat',chat:null,q:'',edit:0};save();render()}
@@ -452,12 +507,12 @@ function preview(t){
 function pcard(t){
  const own=S.own[t]||S.creator;
  return `<div class="card"><div class="pv">${preview(t)}</div><b>${LBL[t]}</b><div class="mut small">${DESC[t]}</div>
- <div class="mut small">🪙 ${fa(PRICE[t])} سکه · یا ${fa(TOM[t]/1000)} هزار تومان</div>
+ <div class="mut small">🪙 ${fa(PRICE[t])} سکه · یا ${tm(TOM[t])}</div>
  ${own?`<button class="btn b2" onclick="go('me')">انتخاب از پروفایل ←</button>`:`<button class="btn" onclick="buy('${t}')">خرید با سکه</button>${API?`<button class="btn b2" onclick="bzBuy('item_${t}')">خرید از بازار</button>`:''}`}</div>`;
 }
 function shopTab(){
- $('#main').innerHTML=`<div class="pad"><div class="grid">${['shape','color','frame','status','custom','admin'].map(pcard).join('')}</div>
- <h3>خرید سکه</h3><div class="grid">${PACKS.map(p=>`<div class="card">${p[2]?`<div class="pill" style="color:var(--ac);font-weight:700">${p[2]}</div>`:''}<div class="pv" style="font-size:30px">🪙</div><b>${fa(p[0])} سکه</b><div class="mut small">${fa(p[1]/1000)} هزار تومان</div><button class="btn b2" onclick="packClick(${p[0]})">خرید</button></div>`).join('')}</div></div>`;
+ $('#main').innerHTML=`<div class="pad">${S.creator&&API?'<button class="btn b3 sm" style="margin-bottom:8px" onclick="V.view=\'prices\';render()">✏️ ویرایش قیمت‌ها</button>':''}<div class="grid">${['shape','color','frame','status','custom','admin'].map(pcard).join('')}</div>
+ <h3>خرید سکه</h3><div class="grid">${PACKS.map(p=>`<div class="card">${p[2]?`<div class="pill" style="color:var(--ac);font-weight:700">${p[2]}</div>`:''}<div class="pv" style="font-size:30px">🪙</div><b>${fa(p[0])} سکه</b><div class="mut small">${tm(p[1])}</div><button class="btn b2" onclick="packClick(${p[0]})">خرید</button></div>`).join('')}</div></div>`;
 }
 function buy(t){if(API)return rBuy(t);
  if(S.creator||S.own[t])return;
@@ -545,7 +600,7 @@ async function api(path,body){
   return j;
  }catch(e){toast('اتصال به سرور برقرار نیست');return null}
 }
-function applyUser(u){if(u.coins!==undefined){S.coins=u.coins;S.own=u.owned||{};S.icode=u.icode;S.invited=u.invited||0;S.pending=u.pending||0;S.usedCode=!!u.used_code}S.uid=u.id;S.dn=u.name;S.un=u.username;S.bio=u.bio||'';S.photo=u.img||'';S.phone=u.phone||S.phone;S.creator=!!u.creator;
+function applyUser(u){if(u.prices)applyPrices(u.prices);if(u.coins!==undefined){S.coins=u.coins;S.own=u.owned||{};S.icode=u.icode;S.invited=u.invited||0;S.pending=u.pending||0;S.usedCode=!!u.used_code}S.uid=u.id;S.dn=u.name;S.un=u.username;S.bio=u.bio||'';S.photo=u.img||'';S.phone=u.phone||S.phone;S.creator=!!u.creator;
  if(API)S.cf=u.cf?{name:u.cf.name,img:u.cf.img,status:'ok'}:{name:'',img:'',status:'none'};
  save()}
 function selVals(sl){
@@ -668,6 +723,7 @@ function rViews(){
  if(V.view==='info')return infoView();
  if(V.view==='contacts')return contactsView();
   if(V.view==='payadm')return payAdmView();
+  if(V.view==='prices')return pricesView();
  if(V.view==='bad')return badView();
  return newView();
 }
@@ -790,6 +846,24 @@ async function bzResult(r){
 }
 window.bzResult=bzResult;
 function bzRestore(){if(BZ&&API&&S.tok&&S.logged)BZ.restore()}
+const PKEYS=['shape','color','frame','status','custom','admin'];
+function pricesView(){
+ const row=(l,id,v)=>`<div class="fld">${l}<input id="${id}" inputmode="numeric" dir="ltr" value="${v}"></div>`;
+ $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>ویرایش قیمت‌ها</b></header><main><div class="pad">
+ <p class="mut small">تغییر قیمت بلافاصله برای همه اعمال می‌شود. قیمت سکه‌ای واقعاً از موجودی کم می‌شود؛ اما قیمت تومانی فقط نمایشی است و مبلغ واقعی پرداخت از پنل کافه‌بازار می‌آید، پس آن‌جا هم باید همان قیمت را بگذاری.</p>
+ <h3>قابلیت‌ها</h3>${PKEYS.map(t=>`<div class="card" style="text-align:right;margin:8px 0"><b>${LBL[t]}</b>${row('قیمت با سکه 🪙','pc_'+t,PRICE[t])}${row('قیمت تومانی','pt_'+t,TOM[t])}</div>`).join('')}
+ <h3>بسته‌های سکه</h3>${PACKS.map(p=>`<div class="card" style="text-align:right;margin:8px 0"><b>${fa(p[0])} سکه</b>${row('قیمت تومانی','pk_'+p[0],p[1])}</div>`).join('')}
+ <button class="btn" onclick="savePrices()">ذخیره قیمت‌ها</button></div></main>`;
+}
+async function savePrices(){
+ const n=id=>parseInt(en($('#'+id).value).replace(/[,٬\s]/g,''),10);
+ const coin={},toman={},packs={};
+ PKEYS.forEach(t=>{coin[t]=n('pc_'+t);toman[t]=n('pt_'+t)});
+ PACKS.forEach(p=>{packs[p[0]]=n('pk_'+p[0])});
+ if([...Object.values(coin),...Object.values(toman),...Object.values(packs)].some(x=>!(x>0)))return toast('همهٔ قیمت‌ها باید عدد مثبت باشند');
+ const j=await api('/api/prices/set',{coin,toman,packs});
+ if(j){applyPrices(j);toast('قیمت‌ها ذخیره شد ✅');V.view=null;render()}
+}
 async function payAdmView(){
  $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>درخواست‌های خرید سکه</b></header><main id="pa"><p class="mut c pad">…</p></main>`;
  const j=await api('/api/pay/list'),el=$('#pa');if(!j||!el)return;
@@ -827,6 +901,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.getenv("PORT") or os.getenv("SERVER_PORT") or 8000)
 TTL = 300                                   # login lifetime (seconds)
+REG_TTL = 900                               # time allowed to finish registration after Soroush verification
 LOGINS, WAIT, HITS, BAD, LAST_SEND, LAST_SEEN = {}, {}, {}, {}, {}, {}
 LOCK = threading.Lock()
 RES = re.compile(r"(ادمین|سازنده|مدیر|پشتیبان|admin|creator|support)", re.I)
@@ -873,6 +948,7 @@ CREATE TABLE IF NOT EXISTS payreq(id INTEGER PRIMARY KEY, uid INTEGER, coins INT
 CREATE TABLE IF NOT EXISTS bazaar(token TEXT PRIMARY KEY, order_id TEXT, uid INTEGER, sku TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS badlist(uid INTEGER PRIMARY KEY, note TEXT DEFAULT '', ban INTEGER DEFAULT 0, ts REAL);
 CREATE TABLE IF NOT EXISTS reads(chat INTEGER, uid INTEGER, last INTEGER, PRIMARY KEY(chat,uid));
+CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
 """
 
 
@@ -893,12 +969,14 @@ def init_db(path=None):
             for t_, col_ in (("messages", "reply INTEGER DEFAULT 0"), ("messages", "kind TEXT DEFAULT ''"), ("messages", "media TEXT DEFAULT ''"),
                              ("chats", "pin INTEGER DEFAULT 0"), ("chats", "photo TEXT DEFAULT ''"), ("chats", "pv INTEGER DEFAULT 0"),
                              ("users", "cf_name TEXT DEFAULT ''"), ("users", "cf_img TEXT DEFAULT ''"), ("users", "cfv INTEGER DEFAULT 0"),
-                             ("users", "cf_ok INTEGER DEFAULT 0"), ("payreq", "item TEXT DEFAULT ''")):
+                             ("users", "cf_ok INTEGER DEFAULT 0"), ("payreq", "item TEXT DEFAULT ''"),
+                             ("users", "pw TEXT DEFAULT ''")):
                 try:
                     DB.execute("ALTER TABLE %s ADD COLUMN %s" % (t_, col_))
                     DB.commit()
                 except sqlite3.OperationalError:
                     pass
+            load_prices()
             log("database:", p)
             return p
         except Exception as e:
@@ -959,6 +1037,7 @@ def mine(u):
              used_code=bool(q("SELECT 1 FROM invites WHERE invitee=?", (i,), one=True)),
              invited=q("SELECT COUNT(*) n FROM invites WHERE inviter=? AND paid=1", (i,), one=True)["n"],
              pending=q("SELECT COUNT(*) n FROM invites WHERE inviter=? AND paid=0", (i,), one=True)["n"])
+    d["prices"] = prices_obj()
     return d
 
 
@@ -966,14 +1045,17 @@ def blocked(a, b):
     return bool(q("SELECT 1 FROM blocks WHERE uid=? AND bid=?", (a, b), one=True))
 
 
-def make_user(phone, name, uname):
+def make_user(phone, name, uname, exact=False):
     creator = 1 if phone == norm_phone(os.getenv("CREATOR_PHONE")) else 0
-    base = re.sub(r"[^a-z0-9_]", "", (uname or "").lstrip("@").lower())
-    if not UNAME.fullmatch(base) or (RES.search(base) and not creator):
-        base = "user"
-    un = base
-    while q("SELECT 1 FROM users WHERE username=?", (un,), one=True) or q("SELECT 1 FROM chats WHERE username=?", (un,), one=True):
-        un = "%s%d" % (base[:24], secrets.randbelow(100000))
+    if exact:       # username already validated by the caller (chosen by the user at registration)
+        un = uname
+    else:
+        base = re.sub(r"[^a-z0-9_]", "", (uname or "").lstrip("@").lower())
+        if not UNAME.fullmatch(base) or (RES.search(base) and not creator):
+            base = "user"
+        un = base
+        while q("SELECT 1 FROM users WHERE username=?", (un,), one=True) or q("SELECT 1 FROM chats WHERE username=?", (un,), one=True):
+            un = "%s%d" % (base[:24], secrets.randbelow(100000))
     nm = (name or "").strip()
     nm = nm[:24] if nm and nm != "—" and (creator or not RES.search(nm)) else "کاربر"
     now = time.time()
@@ -988,6 +1070,66 @@ def new_session(uid):
     t = secrets.token_hex(24)
     ex("INSERT INTO sessions VALUES(?,?,?)", (t, uid, time.time()))
     return t
+
+
+# ---- passwords (PBKDF2-SHA256 from the standard library; the plain password is never stored) ----
+PW_ITER = 200000
+FAILS = {}      # "u:<username>" / "i:<ip>" -> timestamps of failed logins
+
+
+def pw_hash(pw):
+    salt = secrets.token_bytes(16)
+    h = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), salt, PW_ITER)
+    return "pbkdf2$%d$%s$%s" % (PW_ITER, salt.hex(), h.hex())
+
+
+def pw_check(pw, stored):
+    try:
+        kind, it, salt, h = stored.split("$")
+        if kind != "pbkdf2":
+            return False
+        d = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), bytes.fromhex(salt), int(it))
+        return hmac.compare_digest(d.hex(), h)
+    except Exception:
+        return False
+
+
+DUMMY_PW = pw_hash("dummy-password-for-constant-time")
+
+
+def fail_count(key):
+    now = time.time()
+    FAILS[key] = [x for x in FAILS.get(key, []) if now - x < 600]
+    return len(FAILS[key])
+
+
+def fail_add(key):
+    if len(FAILS) > 20000:
+        now = time.time()
+        for k in [k for k, v in FAILS.items() if not v or now - v[-1] > 600]:
+            FAILS.pop(k, None)
+    FAILS.setdefault(key, []).append(time.time())
+
+
+def check_username(un, creator=False, own=None):
+    if not UNAME.fullmatch(un):
+        return "نام کاربری باید ۴ تا ۳۲ حرف انگلیسی کوچک، عدد یا _ باشد"
+    if RES.search(un) and not creator:
+        return "این نام کاربری مجاز نیست"
+    r = q("SELECT id FROM users WHERE username=?", (un,), one=True)
+    if (r and r["id"] != own) or q("SELECT 1 FROM chats WHERE username=?", (un,), one=True):
+        return "این نام کاربری قبلاً گرفته شده است"
+    return None
+
+
+def check_password(pw, un):
+    if not isinstance(pw, str) or len(pw) < 8:
+        return "رمز عبور باید حداقل ۸ نویسه باشد"
+    if len(pw) > 128:
+        return "رمز عبور خیلی طولانی است"
+    if pw.lower() == un:
+        return "رمز عبور نباید با نام کاربری یکی باشد"
+    return None
 
 
 def auth(h):
@@ -1619,6 +1761,59 @@ def a_bad_del(uid, a):
 PACKS = [(500, 20000), (1000, 30000), (5000, 120000), (10000, 200000), (20000, 340000)]   # (coins, toman)
 
 
+# ---- prices: the owner can change them; the server keeps the values (the browser never decides a price) ----
+def prices_obj():
+    return {"coin": dict(PRICE), "toman": dict(ITEM_TOMAN), "packs": {str(c): t for c, t in PACKS}}
+
+
+def clean_prices(a):
+    """Validate a (partial) price update -> (clean dict, None) or (None, error)."""
+    out = {"coin": {}, "toman": {}, "packs": {}}
+    spec = (("coin", PRICE, 1, 10_000_000), ("toman", ITEM_TOMAN, 1000, 1_000_000_000),
+            ("packs", {str(c): t for c, t in PACKS}, 1000, 1_000_000_000))
+    for name, known, lo, hi in spec:
+        src = a.get(name) or {}
+        if not isinstance(src, dict):
+            return None, "اطلاعات قیمت نامعتبر است"
+        for k, v in src.items():
+            n = v if isinstance(v, int) and not isinstance(v, bool) else None
+            if k not in known or n is None or not lo <= n <= hi:
+                return None, "قیمت نامعتبر است (%s)" % k
+            out[name][k] = n
+    return out, None
+
+
+def apply_prices(p):
+    PRICE.update(p["coin"])
+    ITEM_TOMAN.update(p["toman"])
+    PACKS[:] = [(c, p["packs"].get(str(c), t)) for c, t in PACKS]
+
+
+def load_prices():
+    try:
+        r = DB.execute("SELECT v FROM settings WHERE k='prices'").fetchone()
+        if r:
+            p, err = clean_prices(json.loads(r[0]))
+            if not err:
+                apply_prices(p)
+    except Exception as e:
+        log("could not load prices:", repr(e))
+
+
+def a_prices_set(uid, a):
+    if not is_owner(uid):
+        return 403, {"error": "فقط سازنده می‌تواند قیمت‌ها را تغییر دهد"}
+    p, err = clean_prices(a)
+    if err:
+        return 400, {"error": err}
+    with DBL:
+        apply_prices(p)
+        DB.execute("INSERT OR REPLACE INTO settings(k,v) VALUES('prices',?)", (json.dumps(prices_obj()),))
+        DB.commit()
+    log("prices changed by user", uid)
+    return 200, prices_obj()
+
+
 # ---------------- Cafe Bazaar in-app purchase (replaces manual donation receipts) ----------------
 def _der(b, i):
     l = b[i + 1]
@@ -1792,7 +1987,7 @@ ROUTES = {("GET", "/api/me"): a_me, ("POST", "/api/profile"): a_profile, ("GET",
           ("POST", "/api/chat/create"): a_create, ("POST", "/api/chat/join"): a_join, ("POST", "/api/chat/leave"): a_leave,
           ("POST", "/api/chat/add"): a_add, ("GET", "/api/messages"): a_messages, ("POST", "/api/send"): a_send,
           ("POST", "/api/logout"): a_logout, ("GET", "/api/bad"): a_bad,
-          ("POST", "/api/bazaar/verify"): a_bazaar_verify,
+          ("POST", "/api/bazaar/verify"): a_bazaar_verify, ("POST", "/api/prices/set"): a_prices_set,
           ("GET", "/api/pay/list"): a_pay_list, ("POST", "/api/pay/decide"): a_pay_decide, ("POST", "/api/buy"): a_buy, ("POST", "/api/daily"): a_daily, ("POST", "/api/invite/use"): a_invite_use,
           ("POST", "/api/coins/grant"): a_grant, ("POST", "/api/unlock"): a_unlock, ("POST", "/api/bad/set"): a_bad_set, ("POST", "/api/bad/del"): a_bad_del,
           ("POST", "/api/pin"): a_pin, ("POST", "/api/transfer"): a_transfer, ("GET", "/api/chat/info"): a_info,
@@ -1816,19 +2011,94 @@ def by_code(code):
 
 
 def complete(t, phone, name="", uname=""):
+    """Called by the bot after the user shared their OWN number. It never logs anyone in:
+    the account is only created (and a session only issued) by register_account(),
+    after the user has chosen a username and password."""
     with LOCK:
         x = get_login(t)
         if not x or x["status"] != "pending":
-            return False
-        u = q("SELECT * FROM users WHERE phone=?", (phone,), one=True)
-        if u:
-            uid = u["id"]
-            if phone == norm_phone(os.getenv("CREATOR_PHONE")) and not u["creator"]:
-                ex("UPDATE users SET creator=1 WHERE id=?", (uid,))
-        else:
-            uid = make_user(phone, name, uname)
-        x.update(status="done", uid=uid, session=new_session(uid))
-        return True
+            return "expired"
+        u = q("SELECT id, pw FROM users WHERE phone=?", (phone,), one=True)
+        if u and u["pw"]:
+            x["status"] = "exists"
+            x["ts"] = time.time() - TTL + 60
+            return "exists"
+        x.update(status="verified", phone=phone, name=name, tg_user=uname, uid=(u["id"] if u else None))
+        x["ts"] = time.time() - TTL + REG_TTL
+        return "ok"
+
+
+def suggest_username(x):
+    if x.get("uid"):
+        u = get_user(x["uid"])
+        return u["username"] if u else ""
+    base = re.sub(r"[^a-z0-9_]", "", (x.get("tg_user") or "").lstrip("@").lower())
+    creator = x.get("phone") == norm_phone(os.getenv("CREATOR_PHONE"))
+    return base if base and not check_username(base, creator) else ""
+
+
+def register_account(a):
+    t = str(a.get("token") or "")
+    un = str(a.get("username") or "").strip().lstrip("@").lower()
+    pw = a.get("password")
+    expired = (400, {"error": "زمان ثبت‌نام تمام شد؛ دوباره با سروش+ شروع کن", "expired": True})
+    x = get_login(t)
+    if not x or x["status"] != "verified":
+        return expired
+    creator = x["phone"] == norm_phone(os.getenv("CREATOR_PHONE"))
+    err = check_username(un, creator, x.get("uid")) or check_password(pw, un)
+    if err:
+        return 400, {"error": err}
+    ph = pw_hash(pw)
+    with LOCK:
+        x = get_login(t)
+        if not x or x["status"] != "verified":
+            return expired
+        phone, own = x["phone"], x.get("uid")
+        if banned_phone(phone):
+            return 403, {"error": "دسترسی شما به این برنامه محدود شده است"}
+        if check_username(un, creator, own):
+            return 409, {"error": "این نام کاربری قبلاً گرفته شده است"}
+        try:
+            if own:     # account made by an older version (no password yet): finish it
+                ex("UPDATE users SET username=?, pw=? WHERE id=?", (un, ph, own))
+                if creator:
+                    ex("UPDATE users SET creator=1 WHERE id=?", (own,))
+                uid = own
+            else:
+                uid = make_user(phone, x.get("name"), un, exact=True)
+                ex("UPDATE users SET pw=? WHERE id=?", (ph, uid))
+        except sqlite3.IntegrityError:
+            return 409, {"error": "این نام کاربری یا شماره قبلاً ثبت شده است"}
+        LOGINS.pop(t, None)
+        sess = new_session(uid)
+    if not creator:
+        try:
+            tg = x.get("tg_user") or ""
+            on_verified("soroush", None, phone, x.get("name") or "—", "@" + tg if tg else "—")
+        except Exception as e:
+            log("notify failed:", e)
+    return 200, {"session": sess, "user": mine(get_user(uid))}
+
+
+def login_account(a, ip):
+    un = str(a.get("username") or "").strip().lstrip("@").lower()[:64]
+    pw = a.get("password")
+    if not un or not isinstance(pw, str) or not pw or len(pw) > 128:
+        return 400, {"error": "نام کاربری و رمز عبور را وارد کن"}
+    ku, ki = "u:" + un, "i:" + ip
+    if fail_count(ku) >= 8 or fail_count(ki) >= 30:
+        return 429, {"error": "تلاش ناموفق زیاد بود؛ ۱۰ دقیقه بعد دوباره امتحان کن"}
+    u = q("SELECT id, pw FROM users WHERE username=?", (un,), one=True)
+    ok = pw_check(pw, u["pw"] if u and u["pw"] else DUMMY_PW)     # same work whether or not the user exists
+    if not (u and u["pw"] and ok):
+        fail_add(ku)
+        fail_add(ki)
+        return 401, {"error": "نام کاربری یا رمز عبور اشتباه است"}
+    if q("SELECT 1 FROM badlist WHERE uid=? AND ban=1", (u["id"],), one=True):
+        return 403, {"error": "دسترسی شما به این برنامه محدود شده است"}
+    FAILS.pop(ku, None)
+    return 200, {"session": new_session(u["id"]), "user": mine(get_user(u["id"]))}
 
 
 def bot_loop():
@@ -1843,7 +2113,7 @@ def bot_loop():
            "resize_keyboard": True, "one_time_keyboard": True}
 
     def ask(chat):
-        r = send(chat, "برای ورود، شمارهٔ خودت را با دکمهٔ زیر به‌اشتراک بگذار", reply_markup=ASK)
+        r = send(chat, "برای ثبت‌نام، شمارهٔ خودت را با دکمهٔ زیر به‌اشتراک بگذار", reply_markup=ASK)
         if not r.get("ok"):
             send(chat, "دکمه نیامد؛ مخاطب خودت را از منوی پیوست بفرست.")
 
@@ -1897,11 +2167,16 @@ def bot_loop():
                     nm = " ".join(x for x in (f.get("first_name"), f.get("last_name")) if x) or "—"
                     un = f.get("username") or ""
                     t = WAIT.pop(chat, None)
-                    if not t or not complete(t, ph, nm, un):
-                        send(chat, "ورود منقضی شد؛ دوباره از برنامه شروع کن.", reply_markup={"remove_keyboard": True})
+                    res = complete(t, ph, nm, un) if t else "expired"
+                    if res == "expired":
+                        send(chat, "ثبت‌نام منقضی شد؛ دوباره از برنامه شروع کن.", reply_markup={"remove_keyboard": True})
                         continue
-                    send(chat, "✅ تأیید شد؛ به برنامه برگرد.", reply_markup={"remove_keyboard": True})
-                    on_verified("soroush", chat, ph, nm, "@" + un if un else "—")
+                    if res == "exists":
+                        send(chat, "این شماره قبلاً ثبت‌نام کرده است؛ در برنامه با نام کاربری و رمز عبور وارد شو.", reply_markup={"remove_keyboard": True})
+                        continue
+                    send(chat, "✅ شمارهٔ تو تأیید شد. به برنامه برگرد و نام کاربری و رمز عبور را وارد کن تا ثبت‌نام کامل شود.", reply_markup={"remove_keyboard": True})
+                    if ph == norm_phone(os.getenv("CREATOR_PHONE")):
+                        on_verified("soroush", chat, ph, nm, "@" + un if un else "—")
         except Exception as e:
             log("bot exception:", e)
             time.sleep(5)
@@ -1937,10 +2212,14 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def _limited(self):
-        ip, now = self.client_address[0], time.time()
+    def _ip(self):
+        ip = self.client_address[0]
         if os.getenv("TRUST_PROXY", "0") == "1" and self.headers.get("X-Forwarded-For"):
             ip = self.headers["X-Forwarded-For"].split(",")[0].strip()[:64]
+        return ip
+
+    def _limited(self):
+        ip, now = self._ip(), time.time()
         h = [x for x in HITS.get(ip, []) if now - x < 60] + [now]
         HITS[ip] = h
         return len(h) > 600
@@ -1963,7 +2242,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(429, {"error": "درخواست زیاد"})
         if method == "GET":
             if path in ("/", "/index.html"):
-                return self._send(200, HTML.replace("const API='';", "const API=location.origin;").encode(), "text/html")
+                page = HTML.replace("const API='';", "const API=location.origin;").replace('<div id="app"></div>', '<script>window.__P=%s</script><div id="app"></div>' % json.dumps(prices_obj()), 1)
+                return self._send(200, page.encode(), "text/html")
             if path == "/manifest.json":
                 return self._send(200, MANIFEST.encode(), "application/manifest+json", "no-cache")
             if path == "/sw.js":
@@ -2029,10 +2309,12 @@ class H(BaseHTTPRequestHandler):
                 x = get_login(t)
                 if not x:
                     return self._send(200, {"status": "expired"})
-                if x["status"] != "done":
-                    return self._send(200, {"status": "pending"})
-                x["ts"] = time.time() - TTL + 60  # readable for 60 more seconds
-                return self._send(200, {"status": "done", "session": x["session"], "user": mine(get_user(x["uid"]))})
+                if x["status"] == "verified":     # number confirmed; NO session until a username + password are set
+                    return self._send(200, {"status": "verified", "phone": mask(x["phone"]), "legacy": bool(x.get("uid")),
+                                            "suggest": suggest_username(x)})
+                if x["status"] == "exists":
+                    return self._send(200, {"status": "exists"})
+                return self._send(200, {"status": "pending"})
         if method == "POST" and path == "/auth/bot/start":
             a = self._args("POST") or {}
             if a.get("provider") != "soroush":
@@ -2042,6 +2324,12 @@ class H(BaseHTTPRequestHandler):
                 LOGINS[t] = {"status": "pending", "ts": time.time(), "code": code}
             link = (os.getenv("SOROUSH_BOT_LINK") or "https://splus.ir/Crmappbot") + "?start=" + t
             return self._send(200, {"token": t, "code": code, "link": link})
+        if method == "POST" and path == "/auth/register":
+            code, obj = register_account(self._args("POST") or {})
+            return self._send(code, obj)
+        if method == "POST" and path == "/auth/login":
+            code, obj = login_account(self._args("POST") or {}, self._ip())
+            return self._send(code, obj)
         route = ROUTES.get((method, path))
         if route:
             uid = auth(self)
